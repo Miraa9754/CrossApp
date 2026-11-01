@@ -1,69 +1,29 @@
-using Core;
-using Core.Abstractions;
-using Core.Services;
-using Core.Storage;
+using Cli.Demos;
 
 bool useFile = args.Contains("--file");
 
-string dataPath = Path.Combine(
-    AppContext.BaseDirectory,
-    "data",
-    "catalog.json");
-
-ICatalogStore store = useFile
-    ? new FileCatalogStore(dataPath)
-    : new InMemoryCatalogStore(SampleData.Products());
-
-var service = new CatalogService(store);
-
-Console.WriteLine($"Сховище: {store.GetType().Name}");
-Console.WriteLine();
-
-Console.WriteLine("=== Додавання товару ===");
-
-var created = service.Add(
-    "SKU-101",
-    "Кабель UTP cat6",
-    "м",
-    50);
-
-Console.WriteLine($"Додано: {created}");
-
-Console.WriteLine();
-Console.WriteLine("=== Надходження товару ===");
-
-service.Receive(created.Id, 25);
-Console.WriteLine($"Після надходження: {service.Find(created.Id)}");
-
-Console.WriteLine();
-Console.WriteLine("=== Видача товару ===");
-
-service.Issue(created.Id, 10);
-Console.WriteLine($"Після видачі: {service.Find(created.Id)}");
-
-Console.WriteLine();
-Console.WriteLine("=== Увесь каталог ===");
-
-foreach (var product in service.All())
+if (args.Contains("--lab4"))
 {
-    Console.WriteLine(
-        $"{product.Id} | {product.Sku,-10} | {product.Name,-25} | {product.Quantity,5} {product.Unit}");
+    Lab4Demo.Run();
 }
-
-Console.WriteLine();
-Console.WriteLine("=== Пошук товару ===");
-
-var found = service.Find(created.Id);
-Console.WriteLine(found is null ? "Товар не знайдено." : $"Знайдено: {found}");
-
-Console.WriteLine();
-Console.WriteLine("=== Перевірка помилки ===");
-
-try
+else if (args.Contains("--lab5"))
 {
-    service.Receive("UNKNOWN", 5);
+    Lab5Demo.Run(useFile);
 }
-catch (Exception ex)
+else if (args.Contains("--lab6"))
 {
-    Console.WriteLine($"Помилка: {ex.Message}");
+    Lab6Demo.Run(useFile);
+}
+else
+{
+    Console.WriteLine("=== CrossApp: демонстрація лабораторних робіт ===");
+    Console.WriteLine();
+    Console.WriteLine("Доступні режими:");
+    Console.WriteLine("--lab4       Лабораторна робота №4");
+    Console.WriteLine("--lab5       Лабораторна робота №5");
+    Console.WriteLine("--lab6       Лабораторна робота №6");
+    Console.WriteLine("--file       Використовувати файлове сховище (ЛР5 і ЛР6)");
+    Console.WriteLine();
+    Console.WriteLine("Без параметрів запускається демонстрація ЛР5.");
+    Lab5Demo.Run(useFile);
 }
