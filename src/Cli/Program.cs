@@ -1,50 +1,51 @@
-using Core.Dto;
-using Core.Import;
+using Core.Domain;
 
-string path = args.Length > 0
-    ? args[0]
-    : Path.Combine("data", "sample.csv");
+Console.WriteLine("=== Сценарій 1: успіх ===");
 
-if (!File.Exists(path))
+Product product = Product.Create(
+    "P-001",
+    "TECH-KB01",
+    "Клавіатура Logitech K120",
+    "шт",
+    25);
+
+Console.WriteLine(product);
+
+product.RegisterArrival(10);
+Console.WriteLine("Після надходження:");
+Console.WriteLine(product);
+
+product.Issue(5);
+Console.WriteLine("Після видачі:");
+Console.WriteLine(product);
+
+Console.WriteLine();
+Console.WriteLine("=== Сценарій 2: порушення інваріантів ===");
+
+TryDo("видача більша за залишок", () => product.Issue(1000));
+TryDo("порожній SKU", () =>
+    Product.Create("P-002", " ", "Миша HP", "шт", 10));
+TryDo("від'ємний залишок", () =>
+    Product.Create("P-003", "TECH-USB03", "Флешка", "шт", -5));
+TryDo("нульова кількість видачі", () => product.Issue(0));
+
+Console.WriteLine();
+Console.WriteLine("=== Перевірка DTO ===");
+
+var dto = product.ToDto();
+Product restoredProduct = Product.FromDto(dto);
+
+Console.WriteLine($"Відновлений товар: {restoredProduct}");
+
+static void TryDo(string title, Action action)
 {
-    Console.WriteLine($"Файл не знайдено: {Path.GetFullPath(path)}");
-    return 1;
-}
-
-try
-{
-    ImportResult<ProductDto> result = ProductCsvImporter.Load(path);
-
-    Console.WriteLine($"Завантажено записів: {result.Items.Count}");
-    Console.WriteLine();
-
-    foreach (ProductDto product in result.Items.Take(5))
+    try
     {
-        Console.WriteLine(
-            $" {product.Id,-6} {product.Sku,-10} " +
-            $"{product.Name,-32} {product.Quantity,5} {product.Unit}");
+        action();
+        Console.WriteLine($" {title}: помилка не виникла!");
     }
-
-    if (result.Errors.Count > 0)
+    catch (Exception ex)
     {
-        Console.WriteLine();
-        Console.WriteLine($"Пропущено рядків: {result.Errors.Count}");
-
-        foreach (string error in result.Errors)
-        {
-            Console.WriteLine($" ! {error}");
-        }
+        Console.WriteLine($" {title}: {ex.GetType().Name} — {ex.Message}");
     }
 }
-catch (IOException ex)
-{
-    Console.WriteLine($"Помилка читання файлу: {ex.Message}");
-    return 1;
-}
-catch (UnauthorizedAccessException)
-{
-    Console.WriteLine($"Немає дозволу на читання файлу: {Path.GetFullPath(path)}");
-    return 1;
-}
-
-return 0;
