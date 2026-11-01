@@ -1,51 +1,69 @@
-using Core.Domain;
+using Core;
+using Core.Abstractions;
+using Core.Services;
+using Core.Storage;
 
-Console.WriteLine("=== Сценарій 1: успіх ===");
+bool useFile = args.Contains("--file");
 
-Product product = Product.Create(
-    "P-001",
-    "TECH-KB01",
-    "Клавіатура Logitech K120",
-    "шт",
-    25);
+string dataPath = Path.Combine(
+    AppContext.BaseDirectory,
+    "data",
+    "catalog.json");
 
-Console.WriteLine(product);
+ICatalogStore store = useFile
+    ? new FileCatalogStore(dataPath)
+    : new InMemoryCatalogStore(SampleData.Products());
 
-product.RegisterArrival(10);
-Console.WriteLine("Після надходження:");
-Console.WriteLine(product);
+var service = new CatalogService(store);
 
-product.Issue(5);
-Console.WriteLine("Після видачі:");
-Console.WriteLine(product);
+Console.WriteLine($"Сховище: {store.GetType().Name}");
+Console.WriteLine();
+
+Console.WriteLine("=== Додавання товару ===");
+
+var created = service.Add(
+    "SKU-101",
+    "Кабель UTP cat6",
+    "м",
+    50);
+
+Console.WriteLine($"Додано: {created}");
 
 Console.WriteLine();
-Console.WriteLine("=== Сценарій 2: порушення інваріантів ===");
+Console.WriteLine("=== Надходження товару ===");
 
-TryDo("видача більша за залишок", () => product.Issue(1000));
-TryDo("порожній SKU", () =>
-    Product.Create("P-002", " ", "Миша HP", "шт", 10));
-TryDo("від'ємний залишок", () =>
-    Product.Create("P-003", "TECH-USB03", "Флешка", "шт", -5));
-TryDo("нульова кількість видачі", () => product.Issue(0));
+service.Receive(created.Id, 25);
+Console.WriteLine($"Після надходження: {service.Find(created.Id)}");
 
 Console.WriteLine();
-Console.WriteLine("=== Перевірка DTO ===");
+Console.WriteLine("=== Видача товару ===");
 
-var dto = product.ToDto();
-Product restoredProduct = Product.FromDto(dto);
+service.Issue(created.Id, 10);
+Console.WriteLine($"Після видачі: {service.Find(created.Id)}");
 
-Console.WriteLine($"Відновлений товар: {restoredProduct}");
+Console.WriteLine();
+Console.WriteLine("=== Увесь каталог ===");
 
-static void TryDo(string title, Action action)
+foreach (var product in service.All())
 {
-    try
-    {
-        action();
-        Console.WriteLine($" {title}: помилка не виникла!");
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine($" {title}: {ex.GetType().Name} — {ex.Message}");
-    }
+    Console.WriteLine(
+        $"{product.Id} | {product.Sku,-10} | {product.Name,-25} | {product.Quantity,5} {product.Unit}");
+}
+
+Console.WriteLine();
+Console.WriteLine("=== Пошук товару ===");
+
+var found = service.Find(created.Id);
+Console.WriteLine(found is null ? "Товар не знайдено." : $"Знайдено: {found}");
+
+Console.WriteLine();
+Console.WriteLine("=== Перевірка помилки ===");
+
+try
+{
+    service.Receive("UNKNOWN", 5);
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"Помилка: {ex.Message}");
 }
