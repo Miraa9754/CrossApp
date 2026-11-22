@@ -14,6 +14,10 @@ else if (args.Contains("--lab6"))
 {
     Lab6Demo.Run(useFile);
 }
+else if (args.Contains("--lab7"))
+{
+    Lab7Demo.Run(useFile);
+}
 else
 {
     Console.WriteLine("=== CrossApp: демонстрація лабораторних робіт ===");
@@ -22,7 +26,8 @@ else
     Console.WriteLine("--lab4       Лабораторна робота №4");
     Console.WriteLine("--lab5       Лабораторна робота №5");
     Console.WriteLine("--lab6       Лабораторна робота №6");
-    Console.WriteLine("--file       Використовувати файлове сховище (ЛР5 і ЛР6)");
+    Console.WriteLine("--lab7       Лабораторна робота №7");
+    Console.WriteLine("--file       Використовувати файлове сховище (ЛР5–ЛР7)");
     Console.WriteLine();
     Console.WriteLine("Без параметрів запускається демонстрація ЛР5.");
     Lab5Demo.Run(useFile);

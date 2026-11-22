@@ -22,7 +22,13 @@ public static class SampleData
             Product.Create("P012", "SKU-012", "Кабель Ethernet", "м", 100),
             Product.Create("P013", "SKU-013", "Флешнакопичувач 64GB", "шт", 25),
             Product.Create("P014", "SKU-014", "Вебкамера Logitech", "шт", 11),
-            Product.Create("P015", "SKU-015", "Навушники HyperX", "шт", 13)
+            Product.Create("P015", "SKU-015", "Навушники HyperX", "шт", 13),
+
+            Product.Create("P016", "SKU-016", "Кабель USB", "м", 80),
+            Product.Create("P017", "SKU-017", "Термопаста Arctic", "г", 250),
+            Product.Create("P018", "SKU-018", "Термопрокладки", "г", 120),
+            Product.Create("P019", "SKU-019", "Гвинти для корпусу", "уп", 15),
+            Product.Create("P020", "SKU-020", "Стяжки для кабелів", "уп", 5)
         ];
     }
 }
