@@ -1,0 +1,72 @@
+[
+  {
+    "Id": "P-001",
+    "Sku": "TECH-KB01",
+    "Name": "Клавіатура Logitech K120",
+    "Unit": "шт",
+    "Quantity": 25
+  },
+  {
+    "Id": "P-002",
+    "Sku": "TECH-MS02",
+    "Name": "Миша бездротова HP",
+    "Unit": "шт",
+    "Quantity": 40
+  },
+  {
+    "Id": "P-003",
+    "Sku": "TECH-HS03",
+    "Name": "Навушники JBL Tune 510BT",
+    "Unit": "шт",
+    "Quantity": 18
+  },
+  {
+    "Id": "P-004",
+    "Sku": "TECH-USB04",
+    "Name": "Флешка Kingston 64GB",
+    "Unit": "шт",
+    "Quantity": 32
+  },
+  {
+    "Id": "P-005",
+    "Sku": "TECH-HD05",
+    "Name": "Кабель HDMI 2м",
+    "Unit": "шт",
+    "Quantity": 50
+  },
+  {
+    "Id": "P-006",
+    "Sku": "TECH-WC06",
+    "Name": "Вебкамера Full HD",
+    "Unit": "шт",
+    "Quantity": 12
+  },
+  {
+    "Id": "P-007",
+    "Sku": "TECH-RT07",
+    "Name": "Маршрутизатор TP-Link",
+    "Unit": "шт",
+    "Quantity": 15
+  },
+  {
+    "Id": "P-008",
+    "Sku": "TECH-PD08",
+    "Name": "Килимок для миші",
+    "Unit": "шт",
+    "Quantity": 60
+  },
+  {
+    "Id": "P-009",
+    "Sku": "TECH-CH09",
+    "Name": "Зарядний пристрій USB-C",
+    "Unit": "шт",
+    "Quantity": 22
+  },
+  {
+    "Id": "P-010",
+    "Sku": "TECH-MN10",
+    "Name": "Підставка для монітора",
+    "Unit": "шт",
+    "Quantity": 14
+  }
+]

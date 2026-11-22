@@ -1,4 +1,5 @@
 using Core.Abstractions;
+using System;
 using Core.Domain;
 using Core.Events;
 
@@ -65,5 +66,30 @@ public sealed class CatalogService(ICatalogStore store)
             throw new InvalidOperationException($"Не вдалося видалити запис з id={id}.");
 
         OnChanged(product, CatalogChangeKind.Removed, -product.Quantity);
+    }
+
+    public async Task<int> ImportAsync(
+        ICatalogImporter importer,
+        string path,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(importer);
+
+        var products = await importer.LoadAsync(path, ct);
+        var added = 0;
+
+        foreach (var product in products)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            if (_store.GetById(product.Id) is not null)
+                continue;
+
+            _store.Add(product);
+            OnChanged(product, CatalogChangeKind.Added, product.Quantity);
+            added++;
+        }
+
+        return added;
     }
 }
