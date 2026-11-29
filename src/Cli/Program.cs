@@ -1,39 +1,51 @@
-using Cli.Demos;
+﻿using Core.Services;
+using Core.Storage;
+using System.Reflection;
+using Core.Configuration;
+using Microsoft.Extensions.Configuration;
 
-bool useFile = args.Contains("--file");
+var environment = Environment.GetEnvironmentVariable("CROSSAPP_ENVIRONMENT")
+                  ?? "Development";
 
-if (args.Contains("--lab4"))
+var config = new ConfigurationBuilder()
+    .SetBasePath(AppContext.BaseDirectory)
+    .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
+    .AddJsonFile($"appsettings.{environment}.json", optional: true)
+    .AddUserSecrets(Assembly.GetExecutingAssembly(), optional: true)
+    .AddEnvironmentVariables(prefix: "CROSSAPP_")
+    .AddCommandLine(args)
+    .Build();
+
+var options = config.Get<AppOptions>() ?? new AppOptions();
+
+var legacyDataPath = Environment.GetEnvironmentVariable("CROSSAPP_DATA_PATH");
+
+var storage = new StorageOptions
 {
-    Lab4Demo.Run();
-}
-else if (args.Contains("--lab5"))
+    DataPath = string.IsNullOrWhiteSpace(legacyDataPath)
+        ? options.Storage.DataPath
+        : legacyDataPath,
+    FileName = options.Storage.FileName
+};
+
+var fullPath = storage.ResolveFullPath(AppContext.BaseDirectory);
+var store = new FileCatalogStore(fullPath);
+var catalog = new CatalogService(store);
+var products = catalog.All();
+if (products.Count == 0)
 {
-    Lab5Demo.Run(useFile);
+    catalog.Add("SKU-901", "Тестовий товар", "шт.", 25);
 }
-else if (args.Contains("--lab6"))
-{
-    Lab6Demo.Run(useFile);
-}
-else if (args.Contains("--lab7"))
-{
-    Lab7Demo.Run(useFile);
-}
-else if (args.Contains("--lab8"))
-{
-    await Lab8Demo.RunAsync();
-}
-else
-{
-    Console.WriteLine("=== CrossApp: демонстрація лабораторних робіт ===");
-    Console.WriteLine();
-    Console.WriteLine("Доступні режими:");
-    Console.WriteLine("--lab4       Лабораторна робота №4");
-    Console.WriteLine("--lab5       Лабораторна робота №5");
-    Console.WriteLine("--lab6       Лабораторна робота №6");
-    Console.WriteLine("--lab7       Лабораторна робота №7");
-    Console.WriteLine("--lab8       Лабораторна робота №8");
-    Console.WriteLine("--file       Використовувати файлове сховище (ЛР5–ЛР7)");
-    Console.WriteLine();
-    Console.WriteLine("Без параметрів запускається демонстрація ЛР5.");
-    Lab5Demo.Run(useFile);
-}
+products = catalog.All();
+var apiKey = config["Integration:ApiKey"];
+
+Console.WriteLine("=== CrossApp ===");
+Console.WriteLine($"Середовище: {options.EnvironmentName}");
+Console.WriteLine($"Рівень логування: {options.Logging.MinimumLevel}");
+Console.WriteLine($"Файл даних: {fullPath}");
+Console.WriteLine(
+    apiKey is null
+        ? "ApiKey: не заданий"
+        : $"ApiKey: присутній, довжина {apiKey.Length}");
+Console.WriteLine($"Сховище: {store.GetType().Name}");
+Console.WriteLine($"Кількість товарів у каталозі: {products.Count}");

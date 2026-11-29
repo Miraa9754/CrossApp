@@ -1,3 +1,5 @@
+
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Core.Abstractions;
 using Core.Domain;
@@ -9,7 +11,9 @@ public sealed class FileCatalogStore(string path) : ICatalogStore
 {
     private static readonly JsonSerializerOptions Options = new()
     {
-        WriteIndented = true
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
     private readonly Dictionary<string, Product> _cache =
@@ -26,7 +30,9 @@ public sealed class FileCatalogStore(string path) : ICatalogStore
         if (File.Exists(_path))
         {
             var dtos = JsonSerializer.Deserialize<List<ProductDto>>(
-                File.ReadAllText(_path)) ?? [];
+                File.ReadAllText(_path), Options) ?? [];
+
+            _cache.Clear();
 
             foreach (var dto in dtos)
             {
@@ -43,10 +49,13 @@ public sealed class FileCatalogStore(string path) : ICatalogStore
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
 
         var dtos = _cache.Values.Select(p => p.ToDto()).ToList();
+        var temporaryPath = _path + ".tmp";
 
         File.WriteAllText(
-            _path,
+            temporaryPath,
             JsonSerializer.Serialize(dtos, Options));
+
+        File.Move(temporaryPath, _path, overwrite: true);
     }
 
     public IReadOnlyList<Product> List()
@@ -67,7 +76,8 @@ public sealed class FileCatalogStore(string path) : ICatalogStore
         EnsureLoaded();
 
         if (_cache.ContainsKey(item.Id))
-            throw new InvalidOperationException($"Запис з id={item.Id} уже існує.");
+            throw new InvalidOperationException(
+                $"Запис з id={item.Id} уже існує.");
 
         _cache.Add(item.Id, item);
         Flush();
