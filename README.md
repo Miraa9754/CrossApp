@@ -162,13 +162,22 @@ dotnet user-secrets set "Integration:ApiKey" "<YOUR_LOCAL_KEY>" --project src/Cl
 
 Секрети зберігаються поза репозиторієм і не додаються до Git. У програмі перевіряється наявність ключа без виведення його значення.
 
+## Лабораторна робота 10 — Minimal API
+
+API реалізовано в окремому проєкті `src/Api`, який використовує спільний доменний шар `Core`.
+
+### Запуск API
+
+````bash
+dotnet run --project src/Api --urls http://localhost:5080
+
 ## Запуск проєкту
 
 Збірка:
 
 ```bash
 dotnet build
-```
+````
 
 Запуск застосунку з кореня solution:
 

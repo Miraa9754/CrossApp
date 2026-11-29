@@ -1,0 +1,47 @@
+@baseUrl = http://localhost:5080
+@productId = REPLACE_WITH_PRODUCT_ID
+
+### Перевірка API
+GET {{baseUrl}}/health
+
+### Отримати всі товари
+GET {{baseUrl}}/api/products
+
+### Створити товар
+POST {{baseUrl}}/api/products
+Content-Type: application/json
+
+{
+  "sku": "SKU-2001",
+  "name": "Цемент М400",
+  "unit": "мішок",
+  "quantity": 40
+}
+
+### Отримати товар за ID
+GET {{baseUrl}}/api/products/{{productId}}
+
+### Оновити товар
+PUT {{baseUrl}}/api/products/{{productId}}
+Content-Type: application/json
+
+{
+  "sku": "SKU-2001",
+  "name": "Цемент М500",
+  "unit": "мішок",
+  "quantity": 60
+}
+
+### Перевірка валідації
+PUT {{baseUrl}}/api/products/{{productId}}
+Content-Type: application/json
+
+{
+  "sku": "SKU-2001",
+  "name": "",
+  "unit": "мішок",
+  "quantity": 60
+}
+
+### Видалити товар
+DELETE {{baseUrl}}/api/products/{{productId}}
