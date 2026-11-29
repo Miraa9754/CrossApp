@@ -2,7 +2,8 @@ using System.Security.Cryptography;
 using Api.Contracts;
 using Core.Abstractions;
 using Core.Domain;
-
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 namespace Api.Endpoints;
 
 public static class ProductEndpoints
@@ -26,23 +27,36 @@ public static class ProductEndpoints
         });
 
         // POST: створити товар
-        group.MapPost("/", (SaveProductRequest request, ICatalogStore store) =>
+group.MapPost("/", (SaveProductRequest request, ICatalogStore store) =>
+{
+    if (!request.TryValidate(out var errors))
+        return Results.ValidationProblem(errors);
+
+    var id = Convert.ToHexString(
+        RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
+
+    var product = Product.Create(
+        id, request.Sku, request.Name, request.Unit, request.Quantity);
+
+    try
+    {
+        store.Add(product);
+    }
+    catch (DbUpdateException ex)
+        when (ex.InnerException is SqliteException
         {
-            if (!request.TryValidate(out var errors))
-                return Results.ValidationProblem(errors);
-
-            var id = Convert.ToHexString(
-                RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
-
-            var product = Product.Create(
-                id, request.Sku, request.Name, request.Unit, request.Quantity);
-
-            store.Add(product);
-
-            return Results.Created(
-                $"/api/products/{product.Id}", ToApiDto(product));
+            SqliteExtendedErrorCode: 2067
+        })
+    {
+        return Results.Conflict(new
+        {
+            message = "Товар з таким артикулом уже існує."
         });
+    }
 
+    return Results.Created(
+        $"/api/products/{product.Id}", ToApiDto(product));
+});
         // PUT: оновити товар
         group.MapPut("/{id}", (string id, SaveProductRequest request,
             ICatalogStore store) =>

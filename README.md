@@ -171,6 +171,58 @@ API реалізовано в окремому проєкті `src/Api`, яки�
 ````bash
 dotnet run --project src/Api --urls http://localhost:5080
 
+## Лабораторна робота №11 — EF Core та SQLite
+
+### Реалізовано
+- Створено проєкт `Infrastructure` для роботи з базою даних.
+- Додано моделі `ProductRow` та `BatchRow` із зв'язком один-до-багатьох (1:N).
+- Реалізовано `AppDbContext` із Fluent API конфігурацією.
+- Створено `EfCatalogStore` для роботи з товарами через Entity Framework Core.
+- Налаштовано SQLite як постійне сховище даних.
+- Додано міграцію `InitialCreate`.
+- Реалізовано обробку повторного SKU з відповіддю HTTP 409 Conflict.
+
+### Рядок підключення
+У файлі `src/Api/appsettings.json`:
+
+```json
+"ConnectionStrings": {
+  "AppDb": "Data Source=data/app.db"
+}
+```
+
+База даних створюється у `src/Api/data/app.db`.
+
+### Створення та застосування міграцій
+
+```bash
+dotnet ef migrations add InitialCreate --project src/Infrastructure --startup-project src/Api
+dotnet ef database update --project src/Infrastructure --startup-project src/Api
+```
+
+Перегляд міграцій:
+
+```bash
+dotnet ef migrations list --project src/Infrastructure --startup-project src/Api
+```
+
+### Запуск API
+
+```bash
+dotnet run --project src/Api --urls http://localhost:5080
+```
+
+Scalar UI: `http://localhost:5080/scalar`
+
+### Скидання бази даних
+
+1. Зупинити API.
+2. Видалити файл `src/Api/data/app.db`.
+3. Виконати команду `dotnet ef database update`.
+4. Запустити API повторно.
+
+Файли SQLite (`*.db`, `*.db-shm`, `*.db-wal`) додані до `.gitignore`.
+
 ## Запуск проєкту
 
 Збірка:

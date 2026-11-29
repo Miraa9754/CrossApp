@@ -1,6 +1,9 @@
 using Api.Endpoints;
 using Core.Abstractions;
-using Core.Storage;
+using Infrastructure;
+using Infrastructure.Persistence;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,12 +11,44 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 
-builder.Services.AddSingleton<ICatalogStore, InMemoryCatalogStore>();
+// Отримуємо рядок підключення з конфігурації
+var raw = builder.Configuration.GetConnectionString("AppDb")
+          ?? "Data Source=data/app.db";
+
+var csb = new SqliteConnectionStringBuilder(raw);
+
+// Формуємо абсолютний шлях до бази даних
+if (!Path.IsPathRooted(csb.DataSource))
+{
+    var full = Path.Combine(
+        builder.Environment.ContentRootPath,
+        csb.DataSource);
+
+    Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+    csb.DataSource = full;
+}
+
+// Реєструємо SQLite та сховище через DI
+builder.Services.AddDbContext<AppDbContext>(
+    options => options.UseSqlite(csb.ConnectionString));
+
+builder.Services.AddScoped<ICatalogStore, EfCatalogStore>();
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+
+// Застосовуємо міграції в Development
+using (var scope = app.Services.CreateScope())
+{
+    if (app.Environment.IsDevelopment())
+    {
+        scope.ServiceProvider
+            .GetRequiredService<AppDbContext>()
+            .Database.Migrate();
+    }
+}
 
 if (app.Environment.IsDevelopment())
 {
