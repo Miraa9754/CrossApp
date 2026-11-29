@@ -157,7 +157,7 @@ dotnet user-secrets init --project src/Cli
 Додавання тестового API-ключа:
 
 ```bash
-dotnet user-secrets set "Integration:ApiKey" "local-dev-key" --project src/Cli
+dotnet user-secrets set "Integration:ApiKey" "<YOUR_LOCAL_KEY>" --project src/Cli
 ```
 
 Секрети зберігаються поза репозиторієм і не додаються до Git. У програмі перевіряється наявність ключа без виведення його значення.
