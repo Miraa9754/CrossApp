@@ -10,6 +10,18 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("WebPolicy", policy =>
+    {
+        var webOrigin = builder.Configuration["Cors:WebOrigin"]
+            ?? "http://localhost:5090";
+
+        policy.WithOrigins(webOrigin)
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
 
 // Отримуємо рядок підключення з конфігурації
 var raw = builder.Configuration.GetConnectionString("AppDb")
@@ -38,6 +50,7 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseCors("WebPolicy");
 
 // Застосовуємо міграції в Development
 using (var scope = app.Services.CreateScope())

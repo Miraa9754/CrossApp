@@ -1,0 +1,145 @@
+@page "/products/new"
+@page "/products/edit/{Id}"
+@rendermode InteractiveServer
+@using System.Net.Http
+@using Microsoft.AspNetCore.Components.Forms
+@using Web.Contracts
+@using Web.Services
+@inject ProductsApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@(IsEdit ? "Редагування товару" : "Новий товар")</PageTitle>
+
+<h1>@(IsEdit ? "Редагування товару" : "Створення товару")</h1>
+
+@if (loading)
+{
+    <p>Завантаження...</p>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    <EditForm EditContext="editContext" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label class="form-label">Артикул</label>
+            <InputText class="form-control" @bind-Value="product.Sku" />
+            <ValidationMessage For="@(() => product.Sku)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Назва</label>
+            <InputText class="form-control" @bind-Value="product.Name" />
+            <ValidationMessage For="@(() => product.Name)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Одиниця виміру</label>
+            <InputText class="form-control" @bind-Value="product.Unit" />
+            <ValidationMessage For="@(() => product.Unit)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Кількість</label>
+            <InputNumber class="form-control" @bind-Value="product.Quantity" />
+            <ValidationMessage For="@(() => product.Quantity)" />
+        </div>
+
+        <button type="submit" class="btn btn-primary" disabled="@saving">
+            @(saving ? "Збереження..." : "Зберегти")
+        </button>
+
+        <button type="button" class="btn btn-secondary ms-2"
+        @onclick='() => Navigation.NavigateTo("/products")'>
+    Скасувати
+</button>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public string? Id { get; set; }
+
+    private ProductModel product = new();
+    private EditContext editContext = default!;
+    private ValidationMessageStore messageStore = default!;
+    private bool loading = true;
+    private bool saving;
+    private string? error;
+
+    private bool IsEdit => !string.IsNullOrWhiteSpace(Id);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        error = null;
+        product = new ProductModel();
+
+        if (IsEdit)
+        {
+            try
+            {
+                product = await Api.GetByIdAsync(Id!) ?? throw new InvalidOperationException(
+                    "Товар не знайдено.");
+            }
+            catch (HttpRequestException)
+            {
+                error = "Не вдалося підключитися до API.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                error = ex.Message;
+            }
+        }
+
+        editContext = new EditContext(product);
+        messageStore = new ValidationMessageStore(editContext);
+        loading = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        error = null;
+        messageStore.Clear();
+
+        try
+        {
+            var result = IsEdit
+                ? await Api.UpdateAsync(Id!, product)
+                : await Api.CreateAsync(product);
+
+            if (result.Success)
+            {
+                Navigation.NavigateTo("/products");
+                return;
+            }
+
+            error = result.Message;
+
+            foreach (var item in result.Errors)
+            {
+                var field = new FieldIdentifier(product, item.Key);
+
+                foreach (var message in item.Value)
+                    messageStore.Add(field, message);
+            }
+
+            editContext.NotifyValidationStateChanged();
+        }
+        catch (HttpRequestException)
+        {
+            error = "Не вдалося підключитися до API. Перевірте, чи запущений сервер.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

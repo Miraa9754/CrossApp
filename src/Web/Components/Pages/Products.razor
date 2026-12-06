@@ -1,0 +1,117 @@
+@page "/products"
+@rendermode InteractiveServer
+@using Web.Contracts
+@using Web.Services
+@inject ProductsApiClient Api
+
+<PageTitle>Товари</PageTitle>
+
+<h1>Список товарів</h1>
+
+<a href="/products/new" class="btn btn-primary mb-3">
+    Додати товар
+</a>
+
+@if (loading)
+{
+    <p>Завантаження товарів...</p>
+}
+else if (!string.IsNullOrEmpty(error))
+{
+    <p class="text-danger">@error</p>
+}
+else if (products.Count == 0)
+{
+    <p>Товарів поки немає.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Артикул</th>
+                <th>Назва</th>
+                <th>Одиниця</th>
+                <th>Кількість</th>
+                <th>Дії</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var product in products)
+            {
+                <tr>
+                    <td>@product.Sku</td>
+                    <td>@product.Name</td>
+                    <td>@product.Unit</td>
+                    <td>@product.Quantity</td>
+                    <td>
+                        <a href="@($"/products/edit/{product.Id}")"
+                           class="btn btn-sm btn-warning">
+                            Редагувати
+                        </a>
+
+                        <button class="btn btn-sm btn-danger ms-2"
+                                @onclick="() => DeleteAsync(product.Id)">
+                            Видалити
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ProductModel> products = [];
+    private bool loading = true;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProductsAsync();
+    }
+
+    private async Task LoadProductsAsync()
+    {
+        loading = true;
+        error = null;
+
+        try
+        {
+            products = await Api.GetAllAsync();
+        }
+        catch (HttpRequestException)
+        {
+            error = "Не вдалося підключитися до API. Перевірте, чи запущений сервер.";
+        }
+        catch (Exception)
+        {
+            error = "Сталася помилка під час завантаження товарів.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task DeleteAsync(string id)
+    {
+        try
+        {
+            var result = await Api.DeleteAsync(id);
+
+            if (result.Success)
+            {
+                await LoadProductsAsync();
+            }
+            else
+            {
+                error = result.Message;
+            }
+        }
+        catch (HttpRequestException)
+        {
+            error = "Не вдалося підключитися до API.";
+        }
+    }
+}
