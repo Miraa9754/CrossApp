@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Api.Endpoints;
 using Core.Abstractions;
 using Infrastructure;
@@ -9,7 +10,12 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+});
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<Api.DomainExceptionHandler>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("WebPolicy", policy =>

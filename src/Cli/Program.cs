@@ -1,7 +1,7 @@
-﻿using Core.Services;
-using Core.Storage;
 using System.Reflection;
 using Core.Configuration;
+using Core.Services;
+using Core.Storage;
 using Microsoft.Extensions.Configuration;
 
 var environment = Environment.GetEnvironmentVariable("CROSSAPP_ENVIRONMENT")

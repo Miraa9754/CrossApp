@@ -4,6 +4,7 @@ using Core.Dto;
 
 namespace Core.Import;
 
+[Obsolete("Замінено сучасним імпортом JSON у лабораторній роботі №8.")]
 public static class ProductCsvImporter
 {
     private const char Separator = ';';

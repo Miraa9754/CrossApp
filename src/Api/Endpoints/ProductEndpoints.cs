@@ -1,9 +1,11 @@
+
 using System.Security.Cryptography;
 using Api.Contracts;
 using Core.Abstractions;
 using Core.Domain;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+
 namespace Api.Endpoints;
 
 public static class ProductEndpoints
@@ -22,41 +24,45 @@ public static class ProductEndpoints
             var product = store.GetById(id);
 
             return product is null
-                ? Results.NotFound()
+                ? Results.Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Товар не знайдено",
+                    detail: $"Товар з ID '{id}' не існує.")
                 : Results.Ok(ToApiDto(product));
         });
 
         // POST: створити товар
-group.MapPost("/", (SaveProductRequest request, ICatalogStore store) =>
-{
-    if (!request.TryValidate(out var errors))
-        return Results.ValidationProblem(errors);
-
-    var id = Convert.ToHexString(
-        RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
-
-    var product = Product.Create(
-        id, request.Sku, request.Name, request.Unit, request.Quantity);
-
-    try
-    {
-        store.Add(product);
-    }
-    catch (DbUpdateException ex)
-        when (ex.InnerException is SqliteException
+        group.MapPost("/", (SaveProductRequest request, ICatalogStore store) =>
         {
-            SqliteExtendedErrorCode: 2067
-        })
-    {
-        return Results.Conflict(new
-        {
-            message = "Товар з таким артикулом уже існує."
+            if (!request.TryValidate(out var errors))
+                return Results.ValidationProblem(errors);
+
+            var id = Convert.ToHexString(
+                RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
+
+            var product = Product.Create(
+                id, request.Sku, request.Name, request.Unit, request.Quantity);
+
+            try
+            {
+                store.Add(product);
+            }
+            catch (DbUpdateException ex)
+                when (ex.InnerException is SqliteException
+                {
+                    SqliteExtendedErrorCode: 2067
+                })
+            {
+                return Results.Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: "Конфлікт даних",
+                    detail: "Товар з таким артикулом уже існує.");
+            }
+
+            return Results.Created(
+                $"/api/products/{product.Id}", ToApiDto(product));
         });
-    }
 
-    return Results.Created(
-        $"/api/products/{product.Id}", ToApiDto(product));
-});
         // PUT: оновити товар
         group.MapPut("/{id}", (string id, SaveProductRequest request,
             ICatalogStore store) =>
@@ -65,7 +71,10 @@ group.MapPost("/", (SaveProductRequest request, ICatalogStore store) =>
                 return Results.ValidationProblem(errors);
 
             if (store.GetById(id) is null)
-                return Results.NotFound();
+                return Results.Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Товар не знайдено",
+                    detail: $"Товар з ID '{id}' не існує.");
 
             var replacement = Product.Create(
                 id, request.Sku, request.Name, request.Unit, request.Quantity);
@@ -79,7 +88,10 @@ group.MapPost("/", (SaveProductRequest request, ICatalogStore store) =>
         group.MapDelete("/{id}", (string id, ICatalogStore store) =>
             store.Remove(id)
                 ? Results.NoContent()
-                : Results.NotFound());
+                : Results.Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Товар не знайдено",
+                    detail: $"Товар з ID '{id}' не існує."));
     }
 
     private static ProductDto ToApiDto(Product product) =>

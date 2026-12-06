@@ -246,6 +246,28 @@ Scalar UI: `http://localhost:5080/scalar`
 
 Спочатку запустити API:
 ## Запуск проєкту
+## Лабораторна робота №13 — Рефакторинг за шарами, контракти API, .editorconfig
+
+### Реалізовано
+- Перевірено та задокументовано архітектуру проєкту.
+- Перевірено напрямок залежностей між Core, Infrastructure, Api, Cli, Web та Core.Tests.
+- Забезпечено відсутність залежностей Core від EF Core та ASP.NET.
+- Уніфіковано формат HTTP-помилок через ProblemDetails.
+- Налаштовано відповіді 400, 404 та 409 у форматі application/problem+json.
+- Додано централізовану обробку DomainException через IExceptionHandler.
+- Створено .editorconfig для єдиного стилю коду.
+- Додано Directory.Build.props із налаштуваннями аналізаторів .NET.
+- Застосовано форматування через dotnet format.
+- Застарілий ProductCsvImporter позначено атрибутом Obsolete.
+- Перевірено збірку та модульні тести.
+
+### Перевірка
+
+```bash
+dotnet format --verify-no-changes
+dotnet build -warnaserror
+dotnet test
+```
 
 Збірка:
 
@@ -274,26 +296,59 @@ dotnet run
 dotnet test
 ```
 
+## Архітектура
+
+Проєкт побудований за багатошаровою архітектурою з використанням принципу інверсії залежностей.
+
+- **Core** — доменна модель, бізнес-правила та інтерфейси. Не залежить від інших проєктів і зовнішніх технологій.
+- **Infrastructure** → Core — реалізації сховищ і робота з базою даних через Entity Framework Core.
+- **Api** → Core, Infrastructure — HTTP API, обробка запитів, налаштування залежностей та взаємодія з базою даних.
+- **Cli** → Core — консольний клієнт.
+- **Web** — Blazor-клієнт, який взаємодіє з Api через HTTP і не має прямих залежностей від інших проєктів.
+- **Core.Tests** → Core — модульні тести доменної логіки.
+
+Залежності спрямовані від зовнішніх шарів до внутрішнього Core. Інтерфейси сховищ оголошені в Core, а їх реалізації знаходяться в Infrastructure. Поєднання інтерфейсів із реалізаціями виконується через Dependency Injection у Api.
+
 ## Структура проєкту
 
 ```text
 CrossApp/
 ├── src/
+│   ├── Api/
+│   │   ├── Contracts/
+│   │   ├── Endpoints/
+│   │   ├── Program.cs
+│   │   └── appsettings.json
 │   ├── Cli/
 │   │   ├── Demos/
-│   │   ├── appsettings.json
-│   │   ├── appsettings.Development.json
-│   │   └── Program.cs
-│   └── Core/
-│       ├── Abstractions/
-│       ├── Configuration/
-│       ├── Domain/
-│       ├── Dto/
-│       ├── Events/
+│   │   ├── Program.cs
+│   │   └── appsettings.json
+│   ├── Core/
+│   │   ├── Abstractions/
+│   │   ├── Configuration/
+│   │   ├── Domain/
+│   │   ├── Dto/
+│   │   ├── Events/
+│   │   ├── Import/
+│   │   ├── Reports/
+│   │   ├── Services/
+│   │   ├── Storage/
+│   │   └── Core.csproj
+│   ├── Infrastructure/
+│   │   ├── Migrations/
+│   │   ├── Persistence/
+│   │   ├── EfCatalogStore.cs
+│   │   └── Infrastructure.csproj
+│   └── Web/
+│       ├── Components/
+│       ├── Contracts/
 │       ├── Services/
-│       └── Storage/
-├── data/
+│       ├── Program.cs
+│       └── Web.csproj
 ├── tests/
+│   └── Core.Tests/
+├── .editorconfig
+├── .gitignore
 ├── CrossApp.sln
 └── README.md
 ```
